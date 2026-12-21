@@ -47,7 +47,9 @@ def verify(request: Request):
 @app.post("/webhook")
 async def receive(request: Request, bg: BackgroundTasks):
     raw = await request.body()
-    if not instagram.verify_signature(raw, request.headers.get("X-Hub-Signature-256")):
+    signature = request.headers.get("X-Hub-Signature-256")
+print("META SIGNATURE HEADER PRESENT:", bool(signature))
+if not instagram.verify_signature(raw, signature):
         raise HTTPException(403, "bad signature")
     payload = json.loads(raw)
     for entry in payload.get("entry", []):
