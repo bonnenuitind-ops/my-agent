@@ -48,17 +48,23 @@ def verify(request: Request):
 async def receive(request: Request, bg: BackgroundTasks):
     raw = await request.body()
     signature = request.headers.get("X-Hub-Signature-256")
-print("META SIGNATURE HEADER PRESENT:", bool(signature))
-if not instagram.verify_signature(raw, signature):
+    print("META SIGNATURE HEADER PRESENT:", bool(signature))
+
+    if not instagram.verify_signature(raw, signature):
         raise HTTPException(403, "bad signature")
+
     payload = json.loads(raw)
+
     for entry in payload.get("entry", []):
         my_id = entry.get("id")
+
         for m in entry.get("messaging", []):
             bg.add_task(handle_dm, m, my_id)
+
         for ch in entry.get("changes", []):
             if ch.get("field") == "comments":
                 bg.add_task(handle_comment, ch.get("value", {}), my_id)
+
     return {"ok": True}
 
 
