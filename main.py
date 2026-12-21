@@ -49,7 +49,7 @@ async def receive(request: Request, bg: BackgroundTasks):
     raw = await request.body()
     signature = request.headers.get("X-Hub-Signature-256")
     print("META SIGNATURE HEADER PRESENT:", bool(signature))
-
+    print("SIGNATURE FORMAT:", signature[:7] if signature else "MISSING", "LENGTH:", len(signature) if signature else 0)
     if not instagram.verify_signature(raw, signature):
         raise HTTPException(403, "bad signature")
 
