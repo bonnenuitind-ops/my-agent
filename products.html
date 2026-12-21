@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inventory</title>
+<style>
+  body{font-family:system-ui,sans-serif;margin:0;background:#f6f5f2;color:#222}
+  header{padding:14px 16px;background:#fff;border-bottom:1px solid #e4e2dc;display:flex;gap:14px;align-items:center}
+  header a{color:#555;text-decoration:none}
+  header a.on{color:#000;font-weight:600}
+  .wrap{max-width:720px;margin:0 auto;padding:12px}
+  .top{display:flex;justify-content:space-between;align-items:center;margin:6px 0 10px}
+  .btn{display:inline-block;font:inherit;padding:8px 14px;border-radius:8px;border:1px solid #222;background:#222;color:#fff;text-decoration:none;cursor:pointer}
+  .btn.ghost{background:#fff;color:#222;border-color:#cfcdc6}
+  .card{background:#fff;border:1px solid #e4e2dc;border-radius:12px;padding:12px 14px;margin:10px 0}
+  .name{font-weight:600;font-size:17px}
+  .meta{font-size:13px;color:#666;margin-top:3px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .chips form{margin:0}
+  .chip{font:inherit;font-size:13px;padding:6px 12px;border-radius:99px;border:1px solid #bfe3c7;background:#e2f5e6;color:#1d6b32;cursor:pointer}
+  .chip.out{background:#eee;border-color:#ddd;color:#888;text-decoration:line-through}
+  .actions{margin-top:10px;display:flex;gap:8px}
+  .hint{font-size:13px;color:#666;margin:4px 0 8px}
+  .empty{color:#777;text-align:center;padding:40px}
+</style>
+</head>
+<body>
+<header>
+  <a href="/">Chats</a>
+  <a class="on" href="/products">Inventory</a>
+</header>
+<div class="wrap">
+  <div class="top">
+    <div class="hint">Tap a color to switch it between available and sold out. Prices are only ever shared in DMs.</div>
+    <a class="btn" href="/products/new">+ Add</a>
+  </div>
+
+  {% for p in products %}
+  <div class="card">
+    <div class="name">{{ p.name }}</div>
+    <div class="meta">
+      {{ p.price or "No price set" }}{% if p.price_note %} · {{ p.price_note }}{% endif %}
+      {% if p.fabric %} · {{ p.fabric }}{% endif %}
+    </div>
+    <div class="chips">
+      {% for c in p.colors %}
+      <form method="post" action="/color/{{ c.id }}/toggle">
+        <button class="chip {{ '' if c.in_stock else 'out' }}">{{ c.name }}{% if c.note and c.in_stock %} · {{ c.note }}{% endif %}</button>
+      </form>
+      {% else %}
+      <span class="meta">No colors added yet</span>
+      {% endfor %}
+    </div>
+    <div class="actions">
+      <a class="btn ghost" href="/products/{{ p.id }}">Edit</a>
+      <form method="post" action="/products/{{ p.id }}/archive" onsubmit="return confirm('Remove this product from the agent?')">
+        <button class="btn ghost">Remove</button>
+      </form>
+    </div>
+  </div>
+  {% else %}
+  <div class="empty">No products yet. Tap "+ Add" to add today's reel.</div>
+  {% endfor %}
+</div>
+</body>
+</html>

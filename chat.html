@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chat</title>
+<style>
+  body{font-family:system-ui,sans-serif;margin:0;background:#f6f5f2;color:#222}
+  header{padding:12px 16px;background:#fff;border-bottom:1px solid #e4e2dc;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  header a{color:#555;text-decoration:none}
+  .grow{flex:1;font-weight:600}
+  form.inline{display:inline}
+  button{font:inherit;padding:7px 12px;border-radius:8px;border:1px solid #cfcdc6;background:#fff;cursor:pointer}
+  button.primary{background:#222;color:#fff;border-color:#222}
+  .wrap{max-width:720px;margin:0 auto;padding:12px}
+  .box{background:#fff;border:1px solid #e4e2dc;border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:14px}
+  .msg{max-width:80%;padding:8px 12px;border-radius:14px;margin:6px 0;white-space:pre-wrap;line-height:1.4}
+  .client{background:#fff;border:1px solid #e4e2dc}
+  .agent{background:#e9f1ff;margin-left:auto}
+  .owner{background:#e2f5e6;margin-left:auto}
+  .who{font-size:11px;color:#777;margin-top:10px}
+  .who.r{text-align:right}
+  form.send{display:flex;gap:8px;margin-top:16px;position:sticky;bottom:0;background:#f6f5f2;padding:8px 0}
+  textarea{flex:1;font:inherit;padding:8px;border-radius:8px;border:1px solid #cfcdc6;min-height:44px}
+</style>
+</head>
+<body>
+<header>
+  <a href="/">&larr; All chats</a>
+  <span class="grow">{{ ("@" ~ c.username) if c.username else c.ig_id }}</span>
+  <form class="inline" method="post" action="/chat/{{ c.ig_id }}/toggle">
+    <button>{{ "Pause agent" if c.agent_on else "Resume agent" }}</button>
+  </form>
+  {% if c.needs_human %}
+  <form class="inline" method="post" action="/chat/{{ c.ig_id }}/resolve">
+    <button>Mark done</button>
+  </form>
+  {% endif %}
+</header>
+<div class="wrap">
+  {% if c.human_reason %}<div class="box"><b>Why you're needed:</b> {{ c.human_reason }}</div>{% endif %}
+  {% if c.order_summary %}<div class="box"><b>Order so far:</b> {{ c.order_summary }}</div>{% endif %}
+
+  {% for m in msgs %}
+    <div class="who {{ 'r' if m.role != 'client' else '' }}">{{ {'client':'Client','agent':'Agent','owner':'You'}[m.role] }}</div>
+    <div class="msg {{ m.role }}">{{ m.text }}</div>
+  {% endfor %}
+
+  <form class="send" method="post" action="/chat/{{ c.ig_id }}/send">
+    <textarea name="text" placeholder="Write to the client (this pauses the agent for this chat)" required></textarea>
+    <button class="primary">Send</button>
+  </form>
+</div>
+</body>
+</html>

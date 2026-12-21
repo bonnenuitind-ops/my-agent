@@ -1,0 +1,51 @@
+# PERMANENT details about your business. Edit rarely.
+# Daily things (today's reel, price, fabric, colors, sold out) are NOT here:
+# add those on the Inventory page of your dashboard (yoursite/products).
+
+business:
+  about: "Describe your business in 1-2 lines, e.g. handmade custom outfits."
+  delivery: "Delivery time and areas, e.g. 5-7 days across India."
+  shipping: "Shipping charges are extra and depend on the delivery location. The team confirms the exact amount."
+  custom_orders: "Yes. Clients can share their design idea or reference image."
+
+# Shown after every price unless you write a different note on a product.
+price_note_default: "excluding shipping charges"
+
+# How the agent should sound
+tone: >
+  Warm, soft and friendly, like a real person from the team. Short messages.
+  Use simple words. A light emoji now and then is fine. Never pushy.
+  Match the client's language: English, Hindi, or Hinglish.
+
+# Discounts, bulk rates, offers (agent will not invent others)
+offers: "No discounts unless the owner approves. For bulk orders, ask the owner."
+
+# What to tell clients who are ready to pay. The owner still confirms the payment.
+payment_instructions: "Pay via UPI to yourname@upi and send a screenshot. The team will confirm."
+
+# FREE quick replies: sent instantly without using the AI (saves money).
+# Used only for short messages (up to 8 words) when the client has no order in progress.
+# A reply fires if the message contains any of its keywords as a whole word or phrase.
+# "new_chat_only: true" means it is used only for a client's very first message.
+# Prices are never put here, because they change with every reel.
+quick_replies:
+  - keywords: ["hi", "hello", "hey", "hii", "namaste"]
+    new_chat_only: true
+    reply: "Hi! Thanks for reaching out 💛 Which design are you interested in? Tell me the reel or its name and I'll share the details."
+  - keywords: ["price", "prices", "rate", "rates", "cost", "kitne ka", "daam", "kimat", "price list"]
+    new_chat_only: true
+    reply: "Happy to help 💛 Which design are you interested in? Tell me the reel or its name and I'll send the price, fabric and colors available."
+  - keywords: ["delivery", "shipping", "kitne din", "kab tak"]
+    reply: "Delivery usually takes 5-7 days across India 💛 Shipping charges are extra and depend on your location. Share your city and I'll confirm."
+  - keywords: ["thanks", "thank you", "thankyou", "shukriya", "dhanyavad"]
+    reply: "You're most welcome 💛 Let me know if you need anything else!"
+
+# One gentle follow-up (sent once) if a client goes quiet for a few hours. Leave empty to turn off.
+follow_up_message: "Hi! Just checking in 💛 Let me know if you have any questions or would like help picking a design."
+
+# Things the agent must always hand over to you
+always_hand_over:
+  - "Payment confirmation or payment problems"
+  - "Complaints, refunds, damaged items"
+  - "Discount requests or bulk orders"
+  - "Anything not covered in the catalog"

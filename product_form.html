@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ "Edit product" if p else "Add product" }}</title>
+<style>
+  body{font-family:system-ui,sans-serif;margin:0;background:#f6f5f2;color:#222}
+  header{padding:14px 16px;background:#fff;border-bottom:1px solid #e4e2dc;display:flex;gap:14px;align-items:center}
+  header a{color:#555;text-decoration:none}
+  .wrap{max-width:720px;margin:0 auto;padding:12px}
+  .card{background:#fff;border:1px solid #e4e2dc;border-radius:12px;padding:14px;margin:10px 0}
+  label{display:block;font-size:13px;color:#555;margin:12px 0 4px}
+  input,textarea{width:100%;box-sizing:border-box;font:inherit;padding:9px;border-radius:8px;border:1px solid #cfcdc6}
+  textarea{min-height:80px}
+  .help{font-size:12px;color:#777;margin-top:3px}
+  .btn{font:inherit;padding:9px 16px;border-radius:8px;border:1px solid #222;background:#222;color:#fff;cursor:pointer;margin-top:14px}
+  .btn.ghost{background:#fff;color:#222;border-color:#cfcdc6;margin-top:0}
+  .row{display:flex;gap:8px;align-items:center;margin:8px 0;flex-wrap:wrap}
+  .row form{margin:0;display:flex;gap:6px;align-items:center}
+  .row .nm{flex:1;min-width:90px}
+  .tag{font-size:12px;padding:3px 10px;border-radius:99px}
+  .in{background:#e2f5e6;color:#1d6b32}
+  .out{background:#eee;color:#777}
+  .row input{padding:6px 8px;width:140px}
+  h3{margin:0 0 6px}
+</style>
+</head>
+<body>
+<header>
+  <a href="/products">&larr; Inventory</a>
+</header>
+<div class="wrap">
+  <form class="card" method="post" action="{{ '/products/' ~ p.id if p else '/products' }}">
+    <h3>{{ "Edit product" if p else "Add today's product" }}</h3>
+
+    <label>Product name (you can use the reel's theme)</label>
+    <input name="name" required value="{{ p.name if p else '' }}" placeholder="e.g. Rose cotton kurti">
+
+    <label>Reel keyword</label>
+    <input name="keyword" value="{{ p.keyword if p else '' }}" placeholder="a word from the reel caption, e.g. rose">
+    <div class="help">Helps the agent match a comment on the reel to this product.</div>
+
+    <label>Fabric</label>
+    <input name="fabric" value="{{ p.fabric if p else '' }}" placeholder="e.g. Pure cotton, soft and breathable">
+
+    <label>Price (shared only in DMs)</label>
+    <input name="price" value="{{ p.price if p else '' }}" placeholder="e.g. Rs 1,299">
+
+    <label>Price note</label>
+    <input name="price_note" value="{{ p.price_note if p else '' }}" placeholder="Leave blank to use: excluding shipping">
+
+    <label>Story and other details</label>
+    <textarea name="details" placeholder="Story behind the design, sizes, delivery, offers, anything the agent may share">{{ p.details if p else '' }}</textarea>
+
+    {% if not p %}
+    <label>Colors (separate with commas)</label>
+    <input name="colors" placeholder="Red, Blue, Green, Black">
+    <div class="help">You can mark any of them sold out afterwards.</div>
+    {% endif %}
+
+    <button class="btn">{{ "Save changes" if p else "Add product" }}</button>
+  </form>
+
+  {% if p %}
+  <div class="card">
+    <h3>Colors</h3>
+    {% for c in p.colors %}
+    <div class="row">
+      <span class="nm">{{ c.name }}</span>
+      <span class="tag {{ 'in' if c.in_stock else 'out' }}">{{ "Available" if c.in_stock else "Sold out" }}</span>
+      <form method="post" action="/color/{{ c.id }}/toggle?back={{ p.id }}"><button class="btn ghost">{{ "Mark sold out" if c.in_stock else "Mark available" }}</button></form>
+      <form method="post" action="/color/{{ c.id }}/note?back={{ p.id }}">
+        <input name="note" value="{{ c.note }}" placeholder="e.g. only 2 left">
+        <button class="btn ghost">Save</button>
+      </form>
+      <form method="post" action="/color/{{ c.id }}/delete?back={{ p.id }}" onsubmit="return confirm('Remove this color?')"><button class="btn ghost">Remove</button></form>
+    </div>
+    {% endfor %}
+    <form class="row" method="post" action="/products/{{ p.id }}/color">
+      <input name="name" placeholder="Add a color" required style="width:180px">
+      <button class="btn ghost">Add color</button>
+    </form>
+  </div>
+  {% endif %}
+</div>
+</body>
+</html>
