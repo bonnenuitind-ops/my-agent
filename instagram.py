@@ -18,12 +18,25 @@ def _headers():
 
 
 def verify_signature(raw_body: bytes, header: str | None) -> bool:
-    """Checks that the webhook really came from Meta."""
-    secret = os.environ.get("IG_APP_SECRET", "")
-    if not secret or not header or not header.startswith("sha256="):
+    secret = os.environ.get("IG_APP_SECRET", "").strip()
+
+    if not secret or not header:
         return False
-    expected = hmac.new(secret.encode(), raw_body, hashlib.sha256).hexdigest()
-    return hmac.compare_digest(expected, header.removeprefix("sha256="))
+
+    signature = header.strip()
+
+    if not signature.startswith("sha256="):
+        return False
+
+    expected = hmac.new(
+        secret.encode("utf-8"),
+        raw_body,
+        hashlib.sha256
+    ).hexdigest()
+
+    received = signature.removeprefix("sha256=")
+
+    return hmac.compare_digest(expected, received)
 
 
 def send_dm(recipient_id: str, text: str) -> bool:
