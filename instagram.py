@@ -9,46 +9,46 @@ import httpx
 GRAPH = os.environ.get("IG_GRAPH_URL", "https://graph.facebook.com/v21.0")
 
 
+def _env(k: str) -> str:
+    return os.environ.get(k, "").strip()
+
+
 def _me() -> str:
-    return os.environ.get("IG_ACCOUNT_ID") or "me"
+    return _env("IG_ACCOUNT_ID") or "me"
 
 
 def _headers():
-    return {"Authorization": f"Bearer {os.environ['IG_ACCESS_TOKEN']}"}
+    return {"Authorization": f"Bearer {_env('IG_ACCESS_TOKEN')}"}
+
+
+def _post_message(body: dict) -> bool:
+    """Tries the account ID path first, then 'me' (Meta accepts either depending on setup)."""
+    ok = False
+    for who in dict.fromkeys([_me(), "me"]):
+        r = httpx.post(
+            f"{GRAPH}/{who}/messages",
+            params={"access_token": _env("IG_ACCESS_TOKEN")},
+            json=body,
+            timeout=20,
+        )
+        print("send via", who, "->", r.status_code, r.text[:300], flush=True)
+        if r.status_code < 400:
+            ok = True
+            break
+    return ok
 
 
 def verify_signature(raw_body: bytes, header: str | None) -> bool:
-    secret = os.environ.get("IG_APP_SECRET", "").strip()
-
-    if not secret or not header:
+    """Checks that the webhook really came from Meta."""
+    secret = _env("IG_APP_SECRET")
+    if not secret or not header or not header.startswith("sha256="):
         return False
-
-    signature = header.strip()
-
-    if not signature.startswith("sha256="):
-        return False
-
-    expected = hmac.new(
-        secret.encode("utf-8"),
-        raw_body,
-        hashlib.sha256
-    ).hexdigest()
-
-    received = signature.removeprefix("sha256=")
-
-    return hmac.compare_digest(expected, received)
+    expected = hmac.new(secret.encode(), raw_body, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(expected, header.removeprefix("sha256="))
 
 
 def send_dm(recipient_id: str, text: str) -> bool:
-    r = httpx.post(
-        f"{GRAPH}/{_me()}/messages",
-        headers=_headers(),
-        json={"recipient": {"id": recipient_id}, "message": {"text": text}},
-        timeout=20,
-    )
-    if r.status_code >= 400:
-        print("send_dm failed:", r.status_code, r.text)
-    return r.status_code < 400
+    return _post_message({"recipient": {"id": recipient_id}, "message": {"text": text}})
 
 
 def get_media_caption(media_id: str) -> str:
@@ -69,15 +69,7 @@ def get_media_caption(media_id: str) -> str:
 
 def send_private_reply(comment_id: str, text: str) -> bool:
     """Opens a DM with someone who commented (allowed once per comment, within 7 days)."""
-    r = httpx.post(
-        f"{GRAPH}/{_me()}/messages",
-        headers=_headers(),
-        json={"recipient": {"comment_id": comment_id}, "message": {"text": text}},
-        timeout=20,
-    )
-    if r.status_code >= 400:
-        print("send_private_reply failed:", r.status_code, r.text)
-    return r.status_code < 400
+    return _post_message({"recipient": {"comment_id": comment_id}, "message": {"text": text}})
 
 
 def reply_to_comment(comment_id: str, text: str) -> bool:

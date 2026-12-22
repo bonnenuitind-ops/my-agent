@@ -38,33 +38,38 @@ def owner_only(creds: HTTPBasicCredentials = Depends(security)):
 def verify(request: Request):
     q = request.query_params
     if q.get("hub.mode") == "subscribe" and q.get("hub.verify_token") == os.environ.get(
-        "IG_VERIFY_TOKEN"
-    ):
+        "IG_VERIFY_TOKEN", ""
+    ).strip():
         return PlainTextResponse(q.get("hub.challenge", ""))
+    print(
+        "WEBHOOK VERIFY FAILED: mode=%r token_matches=%s (token in Meta must equal IG_VERIFY_TOKEN in Render)"
+        % (q.get("hub.mode"), q.get("hub.verify_token") == os.environ.get("IG_VERIFY_TOKEN")),
+        flush=True,
+    )
     raise HTTPException(403)
+
+
+@app.get("/health")
+def health():
+    keys = ["ANTHROPIC_API_KEY", "IG_ACCESS_TOKEN", "IG_ACCOUNT_ID", "IG_APP_SECRET", "IG_VERIFY_TOKEN", "DASHBOARD_PASSWORD"]
+    return {k: bool(os.environ.get(k, "").strip()) for k in keys}
 
 
 @app.post("/webhook")
 async def receive(request: Request, bg: BackgroundTasks):
     raw = await request.body()
-    signature = request.headers.get("X-Hub-Signature-256")
-    print("META SIGNATURE HEADER PRESENT:", bool(signature))
-    print("SIGNATURE FORMAT:", signature[:7] if signature else "MISSING", "LENGTH:", len(signature) if signature else 0)
-    if not instagram.verify_signature(raw, signature):
+    if not instagram.verify_signature(raw, request.headers.get("X-Hub-Signature-256")):
+        print("WEBHOOK POST REJECTED: signature mismatch. Check IG_APP_SECRET = App secret in Meta App settings > Basic", flush=True)
         raise HTTPException(403, "bad signature")
-
+    print("WEBHOOK EVENT:", raw[:500], flush=True)
     payload = json.loads(raw)
-
     for entry in payload.get("entry", []):
         my_id = entry.get("id")
-
         for m in entry.get("messaging", []):
             bg.add_task(handle_dm, m, my_id)
-
         for ch in entry.get("changes", []):
             if ch.get("field") == "comments":
                 bg.add_task(handle_comment, ch.get("value", {}), my_id)
-
     return {"ok": True}
 
 
