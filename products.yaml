@@ -3,7 +3,7 @@
 # add those on the Inventory page of your dashboard (yoursite/products).
 
 business:
-  about: "Describe your business in 1-2 lines, e.g. handmade custom outfits."
+  about: "Topshop, exclusive ladies suits. Shop address: Topshop, 56/1 Sadar Bazar, near PNB Bank, Meerut Cantt, 250001. Phone: 9520111110."
   delivery: "Delivery time and areas, e.g. 5-7 days across India."
   shipping: "Shipping charges are extra and depend on the delivery location. The team confirms the exact amount."
   custom_orders: "Yes. Clients can share their design idea or reference image."
