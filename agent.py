@@ -139,17 +139,20 @@ def decide(
         system=[
             {
                 "type": "text",
-                "text": system_prompt(),
+                "text": system_prompt() + "\n\nAlways answer by calling the respond tool.",
                 "cache_control": {"type": "ephemeral"},
             }
         ],
         tools=[TOOL],
-        tool_choice={"type": "tool", "name": "respond"},
+        tool_choice={"type": "auto"},
         messages=msgs,
     )
     for block in resp.content:
         if block.type == "tool_use":
             return block.input
+    text = "".join(b.text for b in resp.content if b.type == "text").strip()
+    if text:
+        return {"reply": text, "needs_human": False}
     return {
         "reply": "Thanks for your message! Our team will get back to you shortly 💛",
         "needs_human": True,
