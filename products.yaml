@@ -36,12 +36,12 @@ quick_replies:
     new_chat_only: true
     reply: "Happy to help 💛 Which design are you interested in? Tell me the reel or its name and I'll send the price, fabric and colors available."
   - keywords: ["delivery", "shipping", "kitne din", "kab tak"]
-    reply: "Delivery usually takes 5-7 days across India 💛 Shipping charges are extra and depend on your location. Share your city and I'll confirm."
+    reply: "Shipping charges are extra and depend on your location 💛"
   - keywords: ["thanks", "thank you", "thankyou", "shukriya", "dhanyavad"]
     reply: "You're most welcome 💛 Let me know if you need anything else!"
 
 # One gentle follow-up (sent once) if a client goes quiet for a few hours. Leave empty to turn off.
-follow_up_message: "Hi! Just checking in 💛 Let me know if you have any questions or would like help picking a design."
+follow_up_message: ""
 
 # Things the agent must always hand over to you
 always_hand_over:

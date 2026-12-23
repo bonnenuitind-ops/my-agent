@@ -2,6 +2,7 @@ import asyncio
 import json
 import os
 import secrets
+import time
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -52,7 +53,9 @@ def verify(request: Request):
 @app.get("/health")
 def health():
     keys = ["ANTHROPIC_API_KEY", "IG_ACCESS_TOKEN", "IG_ACCOUNT_ID", "IG_APP_SECRET", "IG_VERIFY_TOKEN", "DASHBOARD_PASSWORD"]
-    return {k: bool(os.environ.get(k, "").strip()) for k in keys}
+    d = {k: bool(os.environ.get(k, "").strip()) for k in keys}
+    d["version"] = "pause-v3"
+    return d
 
 
 @app.post("/webhook")
@@ -76,14 +79,30 @@ async def receive(request: Request, bg: BackgroundTasks):
 def handle_dm(m: dict, my_id: str):
     msg = m.get("message") or {}
     sender = m.get("sender", {}).get("id")
-    if not sender or sender == my_id or msg.get("is_echo"):
+    if msg.get("is_echo") or (sender and sender == my_id):
+        # A message sent FROM the shop account. If the agent didn't write it, the owner
+        # typed it in the Instagram app: pause the agent for that client.
+        client = m.get("recipient", {}).get("id")
+        etext = (msg.get("text") or "").strip()
+        if client and etext:
+            time.sleep(4)  # let the agent finish logging its own message first
+            if db.get_client(client):
+                known = {r["text"].strip() for r in db.history(client, 10) if r["role"] in ("agent", "owner")}
+                if etext not in known:
+                    db.add_message(client, "owner", etext)
+                    db.set_flags(client, agent_on=0)
+        return
+    if not sender:
         return
     if db.already_seen(msg.get("mid", "")):
         return
     text = msg.get("text")
     if not text:
-        # Images, voice notes, stickers: let the owner look at it.
-        text = "[Client sent an image/attachment/voice note]"
+        # Screenshots, shared reels, voice notes: the agent never answers these. The owner does.
+        db.ensure_client(sender)
+        db.add_message(sender, "client", "[Client sent an image/shared reel/voice note]")
+        db.set_flags(sender, needs_human=1, human_reason="Client sent an image/reel. Please reply")
+        return
     db.ensure_client(sender)
     hist = [{"role": r["role"], "text": r["text"]} for r in db.history(sender)]
     db.add_message(sender, "client", text)
@@ -91,19 +110,24 @@ def handle_dm(m: dict, my_id: str):
     if not c["agent_on"]:
         db.set_flags(sender, needs_human=1, human_reason="Agent is paused; client wrote")
         return
-    # Free instant answer for simple questions (only when no order is in progress)
-    if not c["order_summary"]:
-        quick = rules.match(text, is_new_chat=len(hist) == 0)
-        if quick:
-            send_and_log(sender, {"reply": quick, "needs_human": False})
-            return
+    if not db.claim(sender):  # paused first, so a quick second message can't get a second reply
+        return
     try:
         out = agent.decide(hist, text)
     except Exception as e:  # never leave a client hanging silently
         print("agent error:", e)
         db.set_flags(sender, needs_human=1, human_reason="Agent error, please reply")
         return
+    if out.get("silent"):
+        apply_flags(sender, out)
+        db.set_flags(sender, agent_on=1)  # not sure: stay open for a later clear message
+        return
     send_and_log(sender, out)
+    _hand_to_team(sender)  # one reply only; the team continues
+
+
+def _hand_to_team(ig_id: str):
+    db.set_flags(ig_id, agent_on=0, needs_human=1, human_reason="Details sent. Team to follow up")
 
 
 def handle_comment(v: dict, my_id: str):
@@ -116,7 +140,7 @@ def handle_comment(v: dict, my_id: str):
     db.ensure_client(uid, uname)
     hist = [{"role": r["role"], "text": r["text"]} for r in db.history(uid)]
     db.add_message(uid, "client", f"[comment] {text}")
-    if not db.get_client(uid)["agent_on"]:
+    if not db.claim(uid):
         return
     media_id = (v.get("media") or {}).get("id")
     caption = instagram.get_media_caption(media_id) if media_id else ""
@@ -124,6 +148,11 @@ def handle_comment(v: dict, my_id: str):
         out = agent.decide(hist, text, is_comment=True, reel_caption=caption)
     except Exception as e:
         print("agent error:", e)
+        db.set_flags(uid, agent_on=1)
+        return
+    if out.get("silent"):
+        apply_flags(uid, out)
+        db.set_flags(uid, agent_on=1)
         return
     instagram.reply_to_comment(cid, out["reply"])
     db.add_message(uid, "agent", f"[public reply] {out['reply']}")
@@ -131,6 +160,7 @@ def handle_comment(v: dict, my_id: str):
     if dm and instagram.send_private_reply(cid, dm):
         db.add_message(uid, "agent", dm)
     apply_flags(uid, out)
+    _hand_to_team(uid)
 
 
 def apply_flags(ig_id: str, out: dict):
@@ -144,9 +174,14 @@ def apply_flags(ig_id: str, out: dict):
 
 
 def send_and_log(ig_id: str, out: dict):
-    if instagram.send_dm(ig_id, out["reply"]):
+    if out.get("silent"):
+        apply_flags(ig_id, out)
+        return False
+    sent = instagram.send_dm(ig_id, out["reply"])
+    if sent:
         db.add_message(ig_id, "agent", out["reply"])
     apply_flags(ig_id, out)
+    return sent
 
 
 # ---------- Follow-up for quiet clients ----------

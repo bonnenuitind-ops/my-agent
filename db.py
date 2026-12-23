@@ -254,3 +254,10 @@ def set_flags(ig_id: str, **fields):
     cols = ", ".join(f"{k}=?" for k in fields)
     with conn() as c:
         c.execute(f"UPDATE clients SET {cols} WHERE ig_id=?", (*fields.values(), ig_id))
+
+
+def claim(ig_id: str) -> bool:
+    """Atomically pause the agent for this client. True only for the first caller."""
+    with conn() as c:
+        cur = c.execute("UPDATE clients SET agent_on=0 WHERE ig_id=? AND agent_on=1", (ig_id,))
+        return cur.rowcount == 1
